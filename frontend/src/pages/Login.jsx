@@ -10,6 +10,7 @@ export default function Login() {
     requestPasswordReset,
     verifyPasswordResetCode,
     completePasswordReset,
+    signupInProgress,
     user,
     loading,
     profileError,
@@ -166,6 +167,13 @@ export default function Login() {
 
         {(error || profileError) && <div className="alert alert-error">{error || profileError}</div>}
         {notice && <div className="alert alert-success">{notice}</div>}
+        {signupInProgress && error && /couldn't find|could not find/i.test(error) && (
+          <p className="auth-footnote">
+            <Link to={assessmentId ? `/register?assessmentId=${assessmentId}` : "/register"}>
+              Return to email verification
+            </Link>
+          </p>
+        )}
 
         {verificationPending || resetStep === "code" ? (
           <label>

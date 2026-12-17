@@ -28,6 +28,29 @@ function cacheProfile(userId, profile) {
   });
 }
 
+function incompleteSignUpMessage(signUp) {
+  const missingFields = signUp.missingFields || [];
+  const unverifiedFields = signUp.unverifiedFields || [];
+  if (missingFields.length) {
+    const fields = missingFields.map((field) => field.replace(/_/g, " ")).join(", ");
+    return `The email code was accepted, but your account still needs: ${fields}. Complete these required fields in your Clerk sign-up settings, then try again.`;
+  }
+  if (unverifiedFields.length) {
+    const fields = unverifiedFields.map((field) => field.replace(/_/g, " ")).join(", ");
+    return `The email code was accepted, but these sign-up details still need verification: ${fields}.`;
+  }
+  return `Email verification did not complete (sign-up status: ${signUp.status || "unknown"}). Check the code and try again.`;
+}
+
+function isSignUpEmailVerified(signUp) {
+  return signUp.verifications.emailAddress.status === "verified"
+    || (
+      signUp.status === "missing_requirements"
+      && signUp.missingFields.includes("username")
+      && !signUp.unverifiedFields.includes("email_address")
+    );
+}
+
 export function AuthProvider({ children }) {
   const { isLoaded, isSignedIn, userId, getToken, signOut: clerkSignOut } = useClerkAuth();
   const { signIn } = useSignIn();
@@ -227,6 +250,7 @@ export function AuthProvider({ children }) {
       const { error } = await signUp.password({
         emailAddress: payload.email.trim().toLowerCase(),
         password: payload.password,
+        username: payload.username.trim(),
         firstName,
         lastName: lastNameParts.join(" "),
       });
@@ -255,11 +279,30 @@ export function AuthProvider({ children }) {
     }
   }
 
-  async function verifyEmailCode(code) {
+  async function verifyEmailCode(code, username) {
     try {
-      const { error } = await signUp.verifications.verifyEmailCode({ code: code.trim() });
-      if (error) throw error;
-      if (signUp.status !== "complete") return { success: false, message: "Email verification is not complete." };
+      if (signUp.missingFields.includes("username")) {
+        if (!username?.trim()) {
+          return { success: false, message: "Enter a username to finish creating your account." };
+        }
+        const { error } = await signUp.update({ username: username.trim() });
+        if (error) throw error;
+      }
+      if (!isSignUpEmailVerified(signUp)) {
+        try {
+          const { error } = await signUp.verifications.verifyEmailCode({ code: code.trim() });
+          if (error) throw error;
+        } catch (err) {
+          if (!/this verification has already been verified/i.test(getErrorMessage(err))) throw err;
+          if (username?.trim() && signUp.status !== "complete") {
+            const { error } = await signUp.update({ username: username.trim() });
+            if (error) throw error;
+          }
+        }
+      }
+      if (signUp.status !== "complete") {
+        return { success: false, message: incompleteSignUpMessage(signUp) };
+      }
       await signUp.finalize({ navigate: ({ session }) => { if (session?.currentTask) return; } });
       if (pendingProfile.current) await api.put("/auth/me", pendingProfile.current);
       await loadProfile();
@@ -297,6 +340,9 @@ export function AuthProvider({ children }) {
       loading,
       sessionActive: isLoaded && Boolean(isSignedIn),
       profileError,
+      signupMissingFields: signUp?.missingFields || [],
+      signupEmailVerified: signUp ? isSignUpEmailVerified(signUp) : false,
+      signupInProgress: Boolean(signUp?.id && signUp.status === "missing_requirements"),
       refreshProfile: loadProfile,
       login,
       verifySignInCode,

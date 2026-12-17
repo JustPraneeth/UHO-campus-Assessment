@@ -4,7 +4,7 @@ import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 
 export default function Register() {
-  const { register, verifyEmailCode, resendEmailCode, user, loading, sessionActive, profileError, refreshProfile, logout } = useAuth();
+  const { register, verifyEmailCode, resendEmailCode, signupMissingFields, signupEmailVerified, signupInProgress, user, loading, sessionActive, profileError, refreshProfile, logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const assessmentId = searchParams.get("assessmentId");
@@ -12,6 +12,7 @@ export default function Register() {
     name: "",
     email: "",
     password: "",
+    username: "",
     collegeName: "",
     university: "",
     degree: "",
@@ -28,6 +29,11 @@ export default function Register() {
   const [verificationPending, setVerificationPending] = useState(false);
   const [sessionConflict, setSessionConflict] = useState(false);
   const handledUser = useRef("");
+  const usernameRequired = signupMissingFields.includes("username");
+
+  useEffect(() => {
+    if (signupInProgress) setVerificationPending(true);
+  }, [signupInProgress]);
 
   useEffect(() => {
     if (!user) return;
@@ -68,7 +74,7 @@ export default function Register() {
     e.preventDefault();
     setError("");
     setSubmitting(true);
-    const result = await verifyEmailCode(otp);
+    const result = await verifyEmailCode(otp, form.username);
     setSubmitting(false);
     if (!result.success) {
       setError(result.message);
@@ -127,7 +133,15 @@ export default function Register() {
       <div className="auth-card">
         <p className="auth-eyebrow">UHO · Candidate account</p>
         <h1>{verificationPending ? "Verify your email" : "Create your account"}</h1>
-        <p className="auth-sub">{verificationPending ? `Enter the email code sent to ${form.email}.` : "Complete your candidate details to continue."}</p>
+        <p className="auth-sub">
+          {verificationPending
+            ? signupEmailVerified && usernameRequired
+              ? "Choose a username to finish creating your account."
+              : signupEmailVerified
+                ? "Continue creating your account."
+                : `Enter the email code sent to ${form.email}.`
+            : "Complete your candidate details to continue."}
+        </p>
 
         {error && <div className="alert alert-error">{error}</div>}
         {notice && <div className="alert alert-success">{notice}</div>}
@@ -148,21 +162,37 @@ export default function Register() {
 
         {verificationPending ? (
           <form onSubmit={handleVerify}>
-            <label>
-              Email verification code
-              <input
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                required
-                value={otp}
-                onChange={(event) => setOtp(event.target.value)}
-                placeholder="Enter the code"
-              />
-            </label>
+            {usernameRequired && (
+              <label>
+                Username
+                <input
+                  autoComplete="username"
+                  required
+                  value={form.username}
+                  onChange={(event) => setForm({ ...form, username: event.target.value })}
+                  placeholder="Choose a username"
+                />
+              </label>
+            )}
+            {!signupEmailVerified && (
+              <label>
+                Email verification code
+                <input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  required
+                  value={otp}
+                  onChange={(event) => setOtp(event.target.value)}
+                  placeholder="Enter the code"
+                />
+              </label>
+            )}
             <button className="btn btn-primary btn-block" disabled={submitting}>
-              {submitting ? "Verifying…" : "Verify email"}
+              {submitting ? "Verifying…" : signupEmailVerified ? "Continue" : "Verify email"}
             </button>
-            <button type="button" className="btn btn-ghost btn-block" disabled={submitting} onClick={resendCode}>Resend email code</button>
+            {!signupEmailVerified && (
+              <button type="button" className="btn btn-ghost btn-block" disabled={submitting} onClick={resendCode}>Resend email code</button>
+            )}
           </form>
         ) : (
           <>
@@ -204,6 +234,17 @@ export default function Register() {
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             placeholder="At least 8 characters"
+          />
+        </label>
+
+        <label>
+          Username
+          <input
+            autoComplete="username"
+            required
+            value={form.username}
+            onChange={(e) => setForm({ ...form, username: e.target.value })}
+            placeholder="Choose a username"
           />
         </label>
 
