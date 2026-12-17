@@ -17,7 +17,7 @@ if (!clerkPublishableKey) {
         <h1>Connect Clerk to continue</h1>
         <p className="auth-sub">The app is running, but the selected Clerk application is not linked yet.</p>
         <p className="auth-sub">1. In your host terminal, run <code>npx -y clerk@latest auth login</code>.</p>
-        <p className="auth-sub">2. In the frontend folder, run <code>npx -y clerk@latest init --app app_3LGePJyzVjnJG4POVORdkB7upYa</code>.</p>
+        <p className="auth-sub">2. In the frontend folder, run <code>npx -y clerk@latest init --app app_3Nbb8P4JBjoPMrsY7nSswtxN6Hb</code>.</p>
         <p className="auth-sub">3. In backend/.env, configure DATABASE_URL and the Clerk publishable and secret keys. Keep secret values on your machine; do not paste them into chat.</p>
         <p className="auth-sub">Restart with <code>npm run dev</code> from the workspace root after setup.</p>
       </section>
