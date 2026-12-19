@@ -4,7 +4,7 @@ import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 
 export default function Register() {
-  const { register, verifyEmailCode, resendEmailCode, signupEmailVerified, signupInProgress, user, loading, sessionActive, profileError, refreshProfile, logout } = useAuth();
+  const { register, verifyEmailCode, resendEmailCode, signupEmailVerified, user, loading, sessionActive, profileError, refreshProfile, logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const assessmentId = searchParams.get("assessmentId");
@@ -28,10 +28,6 @@ export default function Register() {
   const [verificationPending, setVerificationPending] = useState(false);
   const [sessionConflict, setSessionConflict] = useState(false);
   const handledUser = useRef("");
-
-  useEffect(() => {
-    if (signupInProgress) setVerificationPending(true);
-  }, [signupInProgress]);
 
   useEffect(() => {
     if (!user) return;
