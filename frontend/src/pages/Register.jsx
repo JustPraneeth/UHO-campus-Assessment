@@ -4,7 +4,7 @@ import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 
 export default function Register() {
-  const { register, verifyEmailCode, resendEmailCode, signupMissingFields, signupEmailVerified, signupInProgress, user, loading, sessionActive, profileError, refreshProfile, logout } = useAuth();
+  const { register, verifyEmailCode, resendEmailCode, signupEmailVerified, signupInProgress, user, loading, sessionActive, profileError, refreshProfile, logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const assessmentId = searchParams.get("assessmentId");
@@ -12,7 +12,6 @@ export default function Register() {
     name: "",
     email: "",
     password: "",
-    username: "",
     collegeName: "",
     university: "",
     degree: "",
@@ -29,7 +28,6 @@ export default function Register() {
   const [verificationPending, setVerificationPending] = useState(false);
   const [sessionConflict, setSessionConflict] = useState(false);
   const handledUser = useRef("");
-  const usernameRequired = signupMissingFields.includes("username");
 
   useEffect(() => {
     if (signupInProgress) setVerificationPending(true);
@@ -74,7 +72,7 @@ export default function Register() {
     e.preventDefault();
     setError("");
     setSubmitting(true);
-    const result = await verifyEmailCode(otp, form.username);
+    const result = await verifyEmailCode(otp);
     setSubmitting(false);
     if (!result.success) {
       setError(result.message);
@@ -135,11 +133,9 @@ export default function Register() {
         <h1>{verificationPending ? "Verify your email" : "Create your account"}</h1>
         <p className="auth-sub">
           {verificationPending
-            ? signupEmailVerified && usernameRequired
-              ? "Choose a username to finish creating your account."
-              : signupEmailVerified
-                ? "Continue creating your account."
-                : `Enter the email code sent to ${form.email}.`
+            ? signupEmailVerified
+              ? "Continue creating your account."
+              : `Enter the email code sent to ${form.email}.`
             : "Complete your candidate details to continue."}
         </p>
 
@@ -162,18 +158,6 @@ export default function Register() {
 
         {verificationPending ? (
           <form onSubmit={handleVerify}>
-            {usernameRequired && (
-              <label>
-                Username
-                <input
-                  autoComplete="username"
-                  required
-                  value={form.username}
-                  onChange={(event) => setForm({ ...form, username: event.target.value })}
-                  placeholder="Choose a username"
-                />
-              </label>
-            )}
             {!signupEmailVerified && (
               <label>
                 Email verification code
@@ -234,17 +218,6 @@ export default function Register() {
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             placeholder="At least 8 characters"
-          />
-        </label>
-
-        <label>
-          Username
-          <input
-            autoComplete="username"
-            required
-            value={form.username}
-            onChange={(e) => setForm({ ...form, username: e.target.value })}
-            placeholder="Choose a username"
           />
         </label>
 

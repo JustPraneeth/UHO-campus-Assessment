@@ -20,13 +20,20 @@ const app = express();
 const clerkAuth = clerkMiddleware({ clockSkewInMs: 30_000 });
 const defaultCspDirectives = helmet.contentSecurityPolicy.getDefaultDirectives();
 const clerkDomains = ["https://*.clerk.accounts.dev", "https://*.clerk.accounts.com"];
-const clerkProtectionDomains = ["https://cdn.protect.clerk.com", "https://*.client.protect.clerk.com"];
+const clerkProtectionDomains = ["https://*.protect.clerk.com"];
 
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       ...defaultCspDirectives,
-      "connect-src": ["'self'", ...clerkDomains, "https://api.clerk.com", ...clerkProtectionDomains],
+      "connect-src": [
+        "'self'",
+        ...clerkDomains,
+        "https://api.clerk.com",
+        "https://clerk-telemetry.com",
+        "https://*.clerk-telemetry.com",
+        "https://*.protect.clerk.com:*",
+      ],
       "frame-src": ["'self'", ...clerkDomains, ...clerkProtectionDomains, "https://challenges.cloudflare.com"],
       "img-src": [...defaultCspDirectives["img-src"], ...clerkDomains, "https://img.clerk.com"],
       "script-src": [...defaultCspDirectives["script-src"], ...clerkDomains, ...clerkProtectionDomains, "https://challenges.cloudflare.com"],
